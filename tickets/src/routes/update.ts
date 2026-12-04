@@ -8,6 +8,8 @@ import {
   NotAuthorizeError,
 } from "@mh01tickets/common";
 import { Ticket } from "../models/ticket";
+import { TicketUpdatePublisher } from "../events/ticket-update-publisher";
+import { natsWrapper } from "../nats-wrapper";
 
 const router = express.Router();
 
@@ -41,6 +43,13 @@ router.put(
       price: req.body.price,
     });
     await ticket.save();
+
+    await new TicketUpdatePublisher(natsWrapper.client).publish({
+      id: ticket.id,
+      title: ticket.title,
+      price: ticket.price,
+      userId: ticket.userId,
+    });
 
     res.send(ticket);
   },
