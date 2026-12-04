@@ -1,0 +1,69 @@
+import request from "supertest";
+import mongoose from "mongoose";
+import { OrderStatus } from "@mh01tickets/common";
+import { app } from "../../app";
+import { Ticket } from "../../models/ticket";
+import { Order } from "../../models/order";
+
+it("Marks an order as cancelled", async () => {
+  const ticket = Ticket.build({
+    title: "concert",
+    price: 20,
+  });
+  await ticket.save();
+
+  const user = global.signin();
+
+  const { body: order } = await request(app)
+    .post("/api/orders")
+    .set("Cookie", user)
+    .send({ ticketId: ticket._id })
+    .expect(201);
+
+  await request(app)
+    .delete(`/api/orders/${order.id}`)
+    .set("Cookie", user)
+    .send()
+    .expect(204);
+
+  const updatedOrder = await Order.findById(order.id);
+  expect(updatedOrder!.status).toEqual(OrderStatus.Cancelled);
+});
+
+it("Returns 401 if a user tries to cancel another user's order", async () => {
+  const ticket = Ticket.build({
+    title: "concert",
+    price: 20,
+  });
+  await ticket.save();
+
+  const user = global.signin();
+
+  const { body: order } = await request(app)
+    .post("/api/orders")
+    .set("Cookie", user)
+    .send({ ticketId: ticket._id })
+    .expect(201);
+
+  await request(app)
+    .delete(`/api/orders/${order.id}`)
+    .set("Cookie", global.signin())
+    .send()
+    .expect(401);
+});
+
+it("Returns 404 if the order does not exist", async () => {
+  const orderId = new mongoose.Types.ObjectId().toHexString();
+
+  await request(app)
+    .delete(`/api/orders/${orderId}`)
+    .set("Cookie", global.signin())
+    .send()
+    .expect(404);
+});
+
+it("Returns 401 if the user is not authenticated", async () => {
+  const orderId = new mongoose.Types.ObjectId().toHexString();
+
+  await request(app).delete(`/api/orders/${orderId}`).send().expect(401);
+});
