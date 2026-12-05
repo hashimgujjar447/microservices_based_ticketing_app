@@ -5,6 +5,7 @@ import { Ticket } from "../../models/ticket";
 
 it("Fetches the order", async () => {
   const ticket = Ticket.build({
+    id: new mongoose.Types.ObjectId().toHexString(),
     title: "concert",
     price: 20,
   });
@@ -30,6 +31,7 @@ it("Fetches the order", async () => {
 
 it("Returns an error if one user tries to fetch another user's order", async () => {
   const ticket = Ticket.build({
+    id: new mongoose.Types.ObjectId().toHexString(),
     title: "concert",
     price: 20,
   });
