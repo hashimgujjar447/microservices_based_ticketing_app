@@ -60,6 +60,7 @@ router.post(
       userId: req.currentUser!.id,
       id: order._id.toString(),
       status: OrderStatus.Created,
+      version: order.version,
       expiresAt: order.expiresAt.toISOString(),
       ticket: {
         id: order.ticket._id.toString(),

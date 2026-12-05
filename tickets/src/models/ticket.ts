@@ -10,6 +10,7 @@ interface TicketDoc extends mongoose.Document {
   title: string;
   price: number;
   userId: string;
+  version: number;
 }
 
 interface TicketModel extends mongoose.Model<TicketDoc> {
@@ -32,6 +33,8 @@ const ticketSchema = new mongoose.Schema<TicketDoc>(
     },
   },
   {
+    versionKey: "version",
+    optimisticConcurrency: true,
     toJSON: {
       transform(doc, ret: any) {
         ret.id = ret._id;
