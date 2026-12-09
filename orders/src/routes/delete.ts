@@ -1,6 +1,7 @@
 import express, { Request, Response } from "express";
 import mongoose from "mongoose";
 import {
+  BadRequestError,
   NotFoundError,
   OrderStatus,
   requireAuth,
@@ -29,6 +30,10 @@ router.delete(
 
     if (order.userId !== req.currentUser!.id) {
       throw new NotAuthorizeError();
+    }
+
+    if (order.status === OrderStatus.Complete) {
+      throw new BadRequestError("Cannot cancel a completed order");
     }
 
     order.status = OrderStatus.Cancelled;

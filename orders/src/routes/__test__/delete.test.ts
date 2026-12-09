@@ -99,3 +99,30 @@ it("Emits an order cancelled event", async () => {
     expect.any(Function),
   );
 });
+
+it("Returns 400 if trying to cancel a completed order", async () => {
+  const ticket = Ticket.build({
+    id: new mongoose.Types.ObjectId().toHexString(),
+    title: "concert",
+    price: 20,
+  });
+  await ticket.save();
+
+  const user = global.signin();
+
+  const { body: order } = await request(app)
+    .post("/api/orders")
+    .set("Cookie", user)
+    .send({ ticketId: ticket._id })
+    .expect(201);
+
+  const savedOrder = await Order.findById(order.id);
+  savedOrder!.set({ status: OrderStatus.Complete });
+  await savedOrder!.save();
+
+  await request(app)
+    .delete(`/api/orders/${order.id}`)
+    .set("Cookie", user)
+    .send()
+    .expect(400);
+});
