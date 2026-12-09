@@ -72,7 +72,28 @@ it("returns a 400 when token or orderId is missing", async () => {
     .expect(400);
 });
 
-it("returns a 200 with valid inputs", async () => {
+it("returns a 400 when purchasing an already completed order", async () => {
+  const userId = new mongoose.Types.ObjectId().toHexString();
+  const order = Order.build({
+    id: new mongoose.Types.ObjectId().toHexString(),
+    userId,
+    version: 0,
+    price: 20,
+    status: OrderStatus.Complete,
+  });
+  await order.save();
+
+  await request(app)
+    .post("/api/payments")
+    .set("Cookie", global.signin(userId))
+    .send({
+      token: "asldkfj",
+      orderId: order._id.toString(),
+    })
+    .expect(400);
+});
+
+it("returns a 201 with valid inputs", async () => {
   const userId = new mongoose.Types.ObjectId().toHexString();
   const order = Order.build({
     id: new mongoose.Types.ObjectId().toHexString(),
@@ -83,14 +104,16 @@ it("returns a 200 with valid inputs", async () => {
   });
   await order.save();
 
-  await request(app)
+  const response = await request(app)
     .post("/api/payments")
     .set("Cookie", global.signin(userId))
     .send({
       token: "tok_visa",
       orderId: order._id.toString(),
     })
-    .expect(200);
+    .expect(201);
+
+  expect(response.body.id).toBeDefined();
 
   const chargeOptions = (stripe.charges.create as jest.Mock).mock.calls[0][0];
   expect(chargeOptions.source).toEqual("tok_visa");

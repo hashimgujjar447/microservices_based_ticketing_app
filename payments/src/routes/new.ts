@@ -1,4 +1,5 @@
 import express, { Request, Response } from "express";
+import mongoose from "mongoose";
 import { stripe } from "../stripe";
 import { body } from "express-validator";
 import { Payment } from "../models/payments";
@@ -24,6 +25,10 @@ router.post(
   async (req: Request, res: Response) => {
     const { token, orderId } = req.body;
 
+    if (!mongoose.Types.ObjectId.isValid(orderId)) {
+      throw new NotFoundError();
+    }
+
     const order = await Order.findById(orderId);
 
     if (!order) {
@@ -36,6 +41,10 @@ router.post(
 
     if (order.status === OrderStatus.Cancelled) {
       throw new BadRequestError("Cannot pay for an expired or cancelled order");
+    }
+
+    if (order.status === OrderStatus.Complete) {
+      throw new BadRequestError("Cannot pay for an already completed order");
     }
 
     const charge = await stripe.charges.create({
@@ -57,7 +66,7 @@ router.post(
       stripeId: payment.stripeId,
     });
 
-    res.send({ success: true });
+    res.status(201).send({ id: payment._id.toString() });
   },
 );
 
