@@ -4,9 +4,11 @@ import Header from '../components/header';
 
 const AppComponent = ({ Component, pageProps, currentUser }) => {
   return (
-    <div>
+    <div className="min-vh-100 bg-light">
       <Header currentUser={currentUser} />
-      <Component {...pageProps} />
+      <main className="pb-5">
+        <Component {...pageProps} currentUser={currentUser} />
+      </main>
     </div>
   );
 };

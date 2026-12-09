@@ -14,6 +14,9 @@ export class TicketUpdatedListener extends Listener<TicketUpdatedEvent> {
     }
 
     ticket.set({ title: data.title, price: data.price });
+    if (!ticket.isModified()) {
+      ticket.markModified("title");
+    }
 
     await ticket.save();
 

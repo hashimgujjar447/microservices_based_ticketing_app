@@ -75,3 +75,33 @@ it("does not call ack if the ticket does not exist", async () => {
 
   expect(msg.ack).not.toHaveBeenCalled();
 });
+
+it("increments version even when title and price are unchanged", async () => {
+  const { msg, ticket, listener } = await setup();
+
+  await listener.onMessage(
+    {
+      id: ticket._id.toString(),
+      version: 1,
+      title: ticket.title,
+      price: ticket.price,
+      userId: "user-1",
+    },
+    msg,
+  );
+
+  await listener.onMessage(
+    {
+      id: ticket._id.toString(),
+      version: 2,
+      title: ticket.title,
+      price: ticket.price,
+      userId: "user-1",
+    },
+    msg,
+  );
+
+  const updatedTicket = await Ticket.findById(ticket._id);
+  expect(updatedTicket!.version).toEqual(2);
+  expect(msg.ack).toHaveBeenCalledTimes(2);
+});
